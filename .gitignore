@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.gstack/
+snapshots/
+.codex
+CLAUDE.md
+/tmp/

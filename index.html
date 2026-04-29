@@ -1,0 +1,1993 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mintlify Outbound Engine</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #0d1117;
+      color: #c9d1d9;
+      min-height: 100vh;
+      padding: 28px 24px;
+    }
+
+    #app { max-width: 920px; margin: 0 auto; }
+    .hidden { display: none !important; }
+
+    header { margin-bottom: 24px; }
+
+    h1 {
+      font-size: 18px;
+      font-weight: 600;
+      color: #f0f6fc;
+      margin-bottom: 12px;
+      letter-spacing: -0.2px;
+    }
+
+    .api-key-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .api-key-label {
+      font-size: 13px;
+      color: #8b949e;
+      white-space: nowrap;
+    }
+
+    .search-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    input[type="text"],
+    input[type="password"] {
+      background: #161b22;
+      border: 1px solid #30363d;
+      color: #c9d1d9;
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    input[type="text"]:focus,
+    input[type="password"]:focus { border-color: #58a6ff; }
+
+    input.input-error { border-color: #f85149 !important; }
+
+    #api-key { width: 320px; }
+    #company-input { flex: 1; font-size: 15px; }
+
+    button {
+      background: #238636;
+      color: #fff;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 6px;
+      font-size: 14px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s;
+    }
+    button:hover:not(:disabled) { background: #2ea043; }
+    button:disabled { background: #21262d; color: #6e7681; cursor: not-allowed; }
+
+    .btn-ghost {
+      background: #21262d;
+      border: 1px solid #30363d;
+      color: #c9d1d9;
+    }
+    .btn-ghost:hover:not(:disabled) { background: #30363d; }
+
+    #key-status { font-size: 13px; color: #3fb950; white-space: nowrap; }
+    #key-status.err { color: #f85149; }
+
+    .training-row {
+      margin: 12px 0 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .training-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .training-label {
+      font-size: 12px;
+      color: #8b949e;
+    }
+
+    #known-accounts {
+      width: 100%;
+      min-height: 72px;
+      resize: vertical;
+      background: #161b22;
+      border: 1px solid #30363d;
+      color: #c9d1d9;
+      padding: 8px 12px;
+      border-radius: 6px;
+      font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      outline: none;
+    }
+
+    #known-accounts:focus { border-color: #58a6ff; }
+
+    /* Module sections */
+    .module-section {
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 8px;
+      margin-bottom: 16px;
+      overflow: hidden;
+    }
+    .module-section.hidden { display: none; }
+
+    .module-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 16px;
+      background: #0d1117;
+      border-bottom: 1px solid #30363d;
+    }
+
+    .module-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: #f0f6fc;
+    }
+
+    .status { font-size: 13px; color: #8b949e; }
+    .status.running { color: #d29922; }
+    .status.done { color: #3fb950; }
+    .status.err { color: #f85149; }
+
+    .module-body { padding: 16px; }
+
+    /* Loading steps */
+    .loading-steps { padding: 14px 16px; display: flex; flex-direction: column; gap: 7px; }
+
+    .loading-step {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 13px;
+      color: #6e7681;
+    }
+    .loading-step.active { color: #d29922; }
+    .loading-step.done { color: #3fb950; }
+
+    .step-icon { width: 14px; height: 14px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 11px; }
+
+    .spinner {
+      width: 13px;
+      height: 13px;
+      border: 2px solid #30363d;
+      border-top-color: #d29922;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      flex-shrink: 0;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Account card */
+    .account-card {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .acct-field {
+      background: #0d1117;
+      border: 1px solid #21262d;
+      border-radius: 6px;
+      padding: 10px 12px;
+    }
+    .acct-field.full { grid-column: 1 / -1; }
+
+    .field-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: #8b949e;
+      margin-bottom: 4px;
+    }
+
+    .field-value {
+      font-size: 13px;
+      color: #e6edf3;
+      line-height: 1.45;
+    }
+
+    .fit-score {
+      font-size: 22px;
+      font-weight: 700;
+    }
+
+    .score-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .score-item {
+      border: 1px solid #21262d;
+      border-radius: 6px;
+      padding: 8px 10px;
+      background: #0d1117;
+    }
+
+    .score-item-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      color: #f0f6fc;
+      margin-bottom: 4px;
+    }
+
+    .score-points { color: #3fb950; font-weight: 700; }
+    .score-points.neg { color: #f85149; }
+    .score-evidence { font-size: 11px; color: #8b949e; line-height: 1.4; }
+
+    /* Contact cards */
+    .contacts-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+    }
+
+    .contact-card {
+      background: #0d1117;
+      border: 1px solid #21262d;
+      border-radius: 6px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      transition: border-color 0.15s;
+    }
+    .contact-card:hover { border-color: #30363d; }
+
+    .c-name { font-size: 13px; font-weight: 600; color: #f0f6fc; line-height: 1.3; }
+    .c-title { font-size: 11px; color: #8b949e; line-height: 1.3; min-height: 28px; }
+
+    .c-email { font-size: 11px; color: #58a6ff; word-break: break-all; line-height: 1.3; }
+    .c-no-email { font-size: 11px; color: #6e7681; }
+
+    .badge {
+      display: inline-block;
+      font-size: 9px;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 8px;
+      margin-left: 3px;
+      vertical-align: middle;
+    }
+    .badge-confirmed { background: #1a4731; color: #3fb950; }
+    .badge-inferred  { background: #3d2b00; color: #d29922; }
+    .badge-unknown   { background: #21262d; color: #6e7681; }
+
+    .c-linkedin { font-size: 11px; color: #58a6ff; text-decoration: none; }
+    .c-linkedin:hover { text-decoration: underline; }
+    .c-evidence { font-size: 10px; color: #6e7681; line-height: 1.4; font-style: italic; }
+
+    .draft-btn {
+      margin-top: auto;
+      width: 100%;
+      padding: 5px 8px;
+      font-size: 11px;
+      background: #21262d;
+      border: 1px solid #30363d;
+      color: #c9d1d9;
+      border-radius: 5px;
+    }
+    .draft-btn:hover:not(:disabled) { background: #2d333b; }
+
+    /* Email cards */
+    .emails-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .email-card {
+      background: #0d1117;
+      border: 1px solid #21262d;
+      border-radius: 6px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .email-variant { font-size: 10px; text-transform: uppercase; letter-spacing: 0.6px; color: #58a6ff; }
+
+    .email-subject {
+      font-size: 13px;
+      font-weight: 600;
+      color: #f0f6fc;
+      padding-bottom: 10px;
+      border-bottom: 1px solid #21262d;
+      line-height: 1.3;
+    }
+
+    .email-body {
+      font-size: 13px;
+      line-height: 1.65;
+      color: #c9d1d9;
+      white-space: pre-wrap;
+      white-space: pre-wrap;
+      flex: 1;
+    }
+
+    .email-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 6px;
+      border-top: 1px solid #21262d;
+    }
+
+    .word-count { font-size: 12px; color: #6e7681; }
+
+    .copy-btn {
+      padding: 4px 12px;
+      font-size: 12px;
+      background: #21262d;
+      border: 1px solid #30363d;
+      color: #c9d1d9;
+      border-radius: 5px;
+    }
+    .copy-btn:hover { background: #2d333b; }
+
+    /* Error */
+    .error-card {
+      background: #1c0f0f;
+      border: 1px solid #6e2020;
+      border-radius: 6px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      color: #f85149;
+      font-size: 13px;
+    }
+    .error-card .retry-btn {
+      padding: 5px 12px;
+      font-size: 12px;
+      background: transparent;
+      border: 1px solid #f85149;
+      color: #f85149;
+      border-radius: 5px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .error-card .retry-btn:hover { background: #2d1a1a; }
+
+    .warn-card {
+      background: #1c1200;
+      border: 1px solid #4d3900;
+      border-radius: 6px;
+      padding: 10px 14px;
+      color: #d29922;
+      font-size: 13px;
+      margin-bottom: 12px;
+    }
+
+    /* Docs audit card */
+    .docs-audit-card { background: #0d1117; border: 1px solid #30363d; border-radius: 6px; padding: 10px 14px; }
+    .docs-audit-header { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .docs-platform-badge { font-size: 14px; font-weight: 700; }
+    .docs-confidence { font-size: 11px; color: #8b949e; }
+    .docs-quality-dots { font-size: 12px; color: #3fb950; letter-spacing: 2px; margin-left: auto; }
+    .docs-quality-note { margin-top: 6px; font-size: 12px; color: #c9d1d9; }
+    .agent-score-pill {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid #30363d;
+      background: #161b22;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .agent-score-pill small { color: #8b949e; font-weight: 600; }
+
+    /* LinkedIn search links */
+    .li-search-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    .li-search-link {
+      display: inline-block;
+      background: #0a1929;
+      border: 1px solid #0077b5;
+      border-radius: 6px;
+      padding: 7px 12px;
+      color: #4da6ff;
+      font-size: 13px;
+      text-decoration: none;
+      transition: background 0.15s;
+    }
+    .li-search-link:hover { background: #0d2340; }
+
+    /* Tags */
+    .tag-row { display: flex; flex-wrap: wrap; gap: 5px; }
+    .tag {
+      background: #21262d;
+      border: 1px solid #30363d;
+      color: #8b949e;
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+
+    a { color: #58a6ff; }
+
+    @media (max-width: 750px) {
+      .contacts-grid { grid-template-columns: repeat(2, 1fr); }
+      .account-card  { grid-template-columns: 1fr; }
+      .score-grid    { grid-template-columns: 1fr; }
+      .emails-grid   { grid-template-columns: 1fr; }
+      #api-key       { width: 200px; }
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+
+  <header>
+    <h1>Mintlify Outbound Engine</h1>
+    <div class="api-key-row">
+      <span class="api-key-label">API Key</span>
+      <input type="password" id="api-key" placeholder="sk-or-..." autocomplete="off">
+      <button class="btn-ghost" onclick="saveKey()">Save</button>
+      <span id="key-status"></span>
+    </div>
+  </header>
+
+  <div class="training-row">
+    <div class="training-header">
+      <span class="training-label">Known Mintlify accounts / notes</span>
+      <button class="btn-ghost" onclick="saveKnownAccounts()">Save notes</button>
+    </div>
+    <textarea id="known-accounts" placeholder="Paste customer names, notes, account history, renewal context, expansion notes, or ICP examples. One account per line works well."></textarea>
+  </div>
+
+  <div class="search-row">
+    <input type="text" id="company-input" placeholder="Company name (e.g. Nebius)" onkeydown="if(event.key==='Enter')runPipeline()">
+    <button id="run-btn" onclick="runPipeline()">Score &#8594;</button>
+  </div>
+
+  <!-- ① Research -->
+  <section id="research-section" class="module-section hidden">
+    <div class="module-header">
+      <span class="module-title">&#x2460; ICP Score</span>
+      <span id="research-status" class="status"></span>
+    </div>
+    <div id="research-content"></div>
+  </section>
+
+  <!-- ② Targets -->
+  <section id="targets-section" class="module-section hidden">
+    <div class="module-header">
+      <span class="module-title">&#x2461; Targets</span>
+      <span id="targets-status" class="status"></span>
+    </div>
+    <div id="targets-content"></div>
+  </section>
+
+  <!-- ③ Emails -->
+  <section id="emails-section" class="module-section hidden">
+    <div class="module-header">
+      <span class="module-title">&#x2462; Emails &mdash; <span id="emails-for"></span></span>
+      <span id="emails-status" class="status"></span>
+    </div>
+    <div id="emails-content"></div>
+  </section>
+
+</div>
+
+<script>
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+// Ctrl+Shift+D reveals debug panel
+document.addEventListener('keydown', e => {
+  if (e.ctrlKey && e.shiftKey && e.key === 'D') {
+    const w = document.getElementById('debug-wrap');
+    w.style.display = w.style.display === 'none' ? 'block' : 'none';
+  }
+});
+
+// ── State ──────────────────────────────────────────────────────────────────
+let accountData      = null;
+let rawContactsData  = [];
+let contactsData     = [];
+let lastEmails       = null;
+
+const DEFAULT_KNOWN_ACCOUNTS = [
+  'Mintlify customer page examples as of 2026-04-27: Coinbase, Anaconda, Anthropic, LevelBlue / AT&T, Browserbase, Fidelity, Cognition, Decagon, Dub.co, Kalshi, HubSpot, Loops, Lovable, Meter, Metronome, Laravel, Mirage, Ollama, PayPal, Perplexity, Layers, Pinecone, Planetscale, Replit, Resend, Zapier, Together AI, Vercel, Worldcoin, X.'
+].join('\n');
+
+// ── API Key ────────────────────────────────────────────────────────────────
+(async function init() {
+  const saved = localStorage.getItem('pplx-api-key');
+  if (saved) {
+    document.getElementById('api-key').value = saved;
+    setKeyStatus('Key loaded', false);
+  } else {
+    try {
+      const res = await fetch('/config', { cache: 'no-store' });
+      const cfg = await res.json();
+      if (cfg.openrouter_api_key) {
+        localStorage.setItem('pplx-api-key', cfg.openrouter_api_key);
+        document.getElementById('api-key').value = cfg.openrouter_api_key;
+        setKeyStatus('Key loaded from env', false);
+      }
+    } catch (e) {}
+  }
+  const known = localStorage.getItem('mintlify-known-accounts') || DEFAULT_KNOWN_ACCOUNTS;
+  document.getElementById('known-accounts').value = known;
+})();
+
+function saveKey() {
+  const k = document.getElementById('api-key').value.trim();
+  if (!k) return;
+  localStorage.setItem('pplx-api-key', k);
+  document.getElementById('api-key').classList.remove('input-error');
+  setKeyStatus('Saved ✓', false);
+}
+
+function setKeyStatus(msg, isErr) {
+  const el = document.getElementById('key-status');
+  el.textContent = msg;
+  el.className = isErr ? 'err' : '';
+}
+
+function saveKnownAccounts() {
+  const notes = document.getElementById('known-accounts').value.trim();
+  localStorage.setItem('mintlify-known-accounts', notes || DEFAULT_KNOWN_ACCOUNTS);
+}
+
+function getKnownAccountsContext() {
+  const notes = (document.getElementById('known-accounts')?.value || '').trim();
+  return notes || DEFAULT_KNOWN_ACCOUNTS;
+}
+
+function normAccountName(s) {
+  return String(s || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .replace(/\b(inc|llc|ltd|corp|corporation|company|group|holdings|technologies|international|nv)\b/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function findKnownMintlifyAccount(company, account) {
+  const notes = normAccountName(getKnownAccountsContext());
+  const domainBase = String(account?.domain || '').split('.')[0];
+  const candidates = [company, account?.name, domainBase]
+    .map(normAccountName)
+    .filter(v => v && v.length >= 4);
+  const match = candidates.find(v => notes.includes(v));
+  return match ? {
+    matched: true,
+    evidence: `Matched "${match}" in saved Mintlify account notes.`
+  } : { matched: false, evidence: '' };
+}
+
+function trustedMintlifyCustomerEvidence(evidence) {
+  const text = String(evidence || '').toLowerCase();
+  if (!text) return false;
+  if (text.includes('saved mintlify account') || text.includes('saved account/customer context')) return false;
+  return text.includes('mintlify.com/customers') ||
+    text.includes('www.mintlify.com/customers') ||
+    (text.includes('mintlify.com') && (text.includes('customer story') || text.includes('case study')));
+}
+
+// ── OpenRouter API wrapper ────────────────────────────────────────────────
+// Two models:
+//   SEARCH_MODEL  — perplexity/sonar-pro  (deeper web search, live data)
+//   SYNTH_MODEL   — google/gemini-2.0-flash-001  (cheap, fast, synthesis only)
+// Both use the same OpenAI-compatible endpoint.
+const SEARCH_MODEL = 'perplexity/sonar-pro';
+const SYNTH_MODEL  = 'google/gemini-2.0-flash-001';
+
+function isTransientAIError(e) {
+  const msg = String(e?.message || e || '').toLowerCase();
+  return msg.includes('operation was aborted') ||
+    msg.includes('abort') ||
+    msg.includes('network') ||
+    msg.includes('failed to fetch') ||
+    msg.includes('api error 408') ||
+    msg.includes('api error 409') ||
+    msg.includes('api error 429') ||
+    msg.includes('api error 500') ||
+    msg.includes('api error 502') ||
+    msg.includes('api error 503') ||
+    msg.includes('api error 504');
+}
+
+async function callAI(system, userMsg, model, attempt = 1) {
+  const key = localStorage.getItem('pplx-api-key');
+  if (!key) throw new Error('No API key saved — enter it above and click Save.');
+
+  try {
+    const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + key,
+        'HTTP-Referer': location.href,
+        'X-Title': 'Mintlify Outbound Engine'
+      },
+      body: JSON.stringify({
+        model: model || SEARCH_MODEL,
+        max_tokens: (model === SYNTH_MODEL) ? 1024 : 2048,
+        messages: [
+          { role: 'system', content: system },
+          { role: 'user',   content: userMsg }
+        ]
+      })
+    });
+
+    if (res.status === 401) {
+      document.getElementById('api-key').classList.add('input-error');
+      setKeyStatus('Invalid key', true);
+      throw new Error('Invalid API key — re-enter and click Save.');
+    }
+    if (!res.ok) {
+      const e = await res.json().catch(() => ({}));
+      throw new Error((e.error && e.error.message) ? e.error.message : 'API error ' + res.status);
+    }
+    const data = await res.json();
+    const content = data?.choices?.[0]?.message?.content;
+    if (!content) throw new Error('API returned an empty response');
+    return content;
+  } catch (e) {
+    if (attempt < 3 && isTransientAIError(e)) {
+      dbg('callAI retry', { attempt, model: model || SEARCH_MODEL, error: e.message || String(e) });
+      await sleep(800 * attempt);
+      return callAI(system, userMsg, model, attempt + 1);
+    }
+    if (isTransientAIError(e)) {
+      throw new Error('The AI provider aborted or timed out after 3 attempts. Click Retry to run this step again.');
+    }
+    throw e;
+  }
+}
+
+// ── Debug panel ───────────────────────────────────────────────────────────
+let _debugLines = [];
+function dbg(label, data) {
+  const line = `[${new Date().toLocaleTimeString()}] ${label}`;
+  const detail = typeof data === 'string' ? data : JSON.stringify(data, null, 2);
+  _debugLines.push({ line, detail });
+  console.log(line, data);
+  renderDebug();
+  // image beacon to same-origin /log endpoint (served by server.py on port 8080)
+  new Image().src = '/log?d=' + encodeURIComponent(JSON.stringify({ ts: new Date().toISOString(), label, data }));
+}
+// ping on load to confirm log server connection
+new Image().src = '/log?d=' + encodeURIComponent(JSON.stringify({ ts: new Date().toISOString(), label: 'PAGE_LOADED', data: 'ok' }));
+
+function renderDebug() {
+  const el = document.getElementById('debug-panel');
+  if (!el) return;
+  el.innerHTML = _debugLines.slice().reverse().map(d =>
+    `<div class="dbg-entry"><div class="dbg-label">${esc(d.line)}</div><pre class="dbg-body">${esc(d.detail)}</pre></div>`
+  ).join('');
+}
+
+function extractJSON(text) {
+  // Step 1: pull content from ```json ... ``` block non-greedily.
+  // This stops at the FIRST closing fence, ignoring any prose notes after it.
+  const cb = text.match(/```(?:json)?\s*([\s\S]*?)```/);
+  if (cb) {
+    const inner = cb[1].trim();
+    try { return JSON.parse(inner); } catch(e) {}
+  }
+  // Step 2: direct parse on stripped text
+  const clean = text.replace(/```json|```/g, '').trim();
+  try { return JSON.parse(clean); } catch(e) {}
+  // Step 3: try from the LAST { or [ — prose with citations has [1][2] that confuse greedy regex
+  const li = clean.lastIndexOf('[');
+  if (li >= 0) { try { return JSON.parse(clean.slice(li)); } catch(e) {} }
+  const oi = clean.lastIndexOf('{');
+  if (oi >= 0) { try { return JSON.parse(clean.slice(oi)); } catch(e) {} }
+  // Step 4: greedy fallback for nested structures like objects with arrays
+  let m = clean.match(/\{[\s\S]*\}/);
+  if (m) { try { return JSON.parse(m[0]); } catch(e) {} }
+  throw new Error('No valid JSON in response');
+}
+
+function stripCitations(v) {
+  if (typeof v === 'string') return v.replace(/<cite[^>]*>|<\/cite>/g, '').replace(/\[\d+\]/g, '').replace(/\s+/g, ' ').trim();
+  if (Array.isArray(v)) return v.map(stripCitations);
+  if (v && typeof v === 'object') { const o = {}; for (const k in v) o[k] = stripCitations(v[k]); return o; }
+  return v;
+}
+
+function parseOrError(text, sectionId) {
+  dbg(`parseOrError(${sectionId}) — raw text`, text);
+  try {
+    const result = stripCitations(extractJSON(text));
+    dbg(`parseOrError(${sectionId}) — parsed OK`, result);
+    return result;
+  } catch (e) {
+    dbg(`parseOrError(${sectionId}) — PARSE FAILED`, e.message);
+    showError(sectionId, 'Claude returned unexpected output. Click Retry to try again.');
+    return null;
+  }
+}
+
+function parseOrDefault(text, sectionId, fallback) {
+  dbg(`parseOrDefault(${sectionId}) — raw text`, text);
+  try {
+    const result = stripCitations(extractJSON(text));
+    dbg(`parseOrDefault(${sectionId}) — parsed OK`, result);
+    return result;
+  } catch (e) {
+    dbg(`parseOrDefault(${sectionId}) — using fallback`, e.message);
+    return fallback;
+  }
+}
+
+// ── UI helpers ─────────────────────────────────────────────────────────────
+function show(id) { document.getElementById(id).classList.remove('hidden'); }
+function hide(id) { document.getElementById(id).classList.add('hidden'); }
+
+function setStatus(section, text, cls) {
+  const el = document.getElementById(section + '-status');
+  el.textContent = text;
+  el.className = 'status ' + (cls || '');
+}
+
+function setContent(section, html) {
+  document.getElementById(section + '-content').innerHTML = html;
+}
+
+function showError(section, msg) {
+  setStatus(section, 'Error', 'err');
+  setContent(section, `<div class="module-body">
+    <div class="error-card">
+      <span>&#9888; ${esc(msg)}</span>
+      <button class="retry-btn" onclick="retry('${section}')">Retry</button>
+    </div>
+  </div>`);
+}
+
+function retry(section) {
+  const company = document.getElementById('company-input').value.trim();
+  if (section === 'research') runModule01(company);
+  if (section === 'targets') runModule02();
+}
+
+function renderSteps(section, steps) {
+  setContent(section, '<div class="loading-steps">' +
+    steps.map((s, i) =>
+      `<div class="loading-step" id="${section}-step-${i}">
+         <div class="step-icon">&#9675;</div><span>${s}</span>
+       </div>`
+    ).join('') +
+  '</div>');
+}
+
+function stepActive(section, i) {
+  const el = document.getElementById(section + '-step-' + i);
+  if (!el) return;
+  el.className = 'loading-step active';
+  el.querySelector('.step-icon').outerHTML = '<div class="spinner"></div>';
+}
+
+function stepDone(section, i) {
+  const el = document.getElementById(section + '-step-' + i);
+  if (!el) return;
+  el.className = 'loading-step done';
+  const icon = el.querySelector('.spinner, .step-icon');
+  if (icon) icon.outerHTML = '<div class="step-icon">&#10003;</div>';
+}
+
+function wordCount(str) {
+  return (str || '').trim().split(/\s+/).filter(Boolean).length;
+}
+
+function esc(s) {
+  return String(s || '')
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+function sourceUrl(src) {
+  if (!src) return '';
+  const direct = src.url || src.source_url || '';
+  if (/^https?:\/\//i.test(direct)) return direct;
+  const q = src.query || src.label || direct;
+  return q ? `https://www.google.com/search?q=${encodeURIComponent(q)}` : '';
+}
+
+function renderSourceLinks(sources) {
+  const links = (sources || []).map(src => {
+    const url = sourceUrl(src);
+    if (!url) return '';
+    const label = src.label || src.title || src.query || 'Source';
+    return `<a href="${esc(url)}" target="_blank" rel="noopener" style="font-size:11px;margin-right:8px">${esc(label)} &#8599;</a>`;
+  }).filter(Boolean).join('');
+  return links ? `<div style="margin-top:6px">${links}</div>` : '';
+}
+
+function copyEmail(idx, btn) {
+  if (!lastEmails) return;
+  const key = idx === 0 ? 'pain_led' : 'insight_led';
+  const e = lastEmails[key] || {};
+  const text = 'Subject: ' + (e.subject || '') + '\n\n' + (e.body || '');
+  navigator.clipboard.writeText(text).then(() => {
+    btn.textContent = 'Copied!';
+    setTimeout(() => { btn.textContent = 'Copy'; }, 2000);
+  });
+}
+
+function parseEmployeeCount(size) {
+  const text = String(size || '').toLowerCase();
+  const nums = (text.match(/\d[\d,\.]*/g) || [])
+    .map(n => Number(n.replace(/,/g, '')))
+    .filter(n => Number.isFinite(n));
+  if (!nums.length) return null;
+  if (text.includes('thousand') || text.includes('k')) return Math.round(nums[nums.length - 1] * 1000);
+  return Math.max(...nums);
+}
+
+function scoreLine(label, points, evidence) {
+  return { label, points, evidence: evidence || 'No specific evidence.' };
+}
+
+function arr(v) {
+  if (Array.isArray(v)) return v.filter(Boolean);
+  if (v == null || v === '') return [];
+  return [v];
+}
+
+function bool(v) {
+  if (typeof v === 'boolean') return v;
+  if (typeof v === 'string') return /true|yes|active|found|posted/i.test(v);
+  return !!v;
+}
+
+function normalizeOverview(data, inputCompany) {
+  const d = data && typeof data === 'object' ? data : {};
+  return {
+    name: d.name || inputCompany,
+    description: d.description || 'No company overview returned.',
+    size: d.size || 'Unknown',
+    tech_stack: arr(d.tech_stack),
+    current_docs_solution: d.current_docs_solution || 'Unknown',
+    domain: d.domain || ''
+  };
+}
+
+function normalizeNews(data) {
+  const d = data && typeof data === 'object' ? data : {};
+  return {
+    pain_signals: arr(d.pain_signals),
+    docs_complaints: arr(d.docs_complaints),
+    recent_news: arr(d.recent_news)
+  };
+}
+
+function normalizeJobs(data) {
+  const d = data && typeof data === 'object' ? data : {};
+  return { ...d, devrel_job_posted: bool(d.devrel_job_posted) };
+}
+
+function normalizeDocsAudit(data) {
+  const d = data && typeof data === 'object' ? data : {};
+  return {
+    docs_url: d.docs_url || null,
+    platform: d.platform || 'Unknown',
+    platform_confidence: d.platform_confidence || 'low',
+    platform_signals: arr(d.platform_signals),
+    source_markers: arr(d.source_markers),
+    search_markers: arr(d.search_markers),
+    repo_markers: arr(d.repo_markers),
+    hosting_hints: arr(d.hosting_hints),
+    negative_checks: arr(d.negative_checks),
+    mintlify_customer: bool(d.mintlify_customer),
+    mintlify_customer_evidence: arr(d.mintlify_customer_evidence),
+    quality_score: Number(d.quality_score) || 0,
+    quality_notes: d.quality_notes || ''
+  };
+}
+
+function normalizeAgentScore(data) {
+  const d = data && typeof data === 'object' ? data : {};
+  const checks = Array.isArray(d.checks) ? d.checks : [];
+  return {
+    source: d.source || '',
+    fallback_reason: d.fallback_reason || '',
+    canonical_url: d.canonical_url || d.input_url || null,
+    overall_score: Number.isFinite(Number(d.overall_score)) ? Number(d.overall_score) : null,
+    overall_grade: d.overall_grade || '',
+    passed_checks: Number(d.passed_checks) || 0,
+    total_checks: Number(d.total_checks) || checks.length || 0,
+    failed_checks: Number(d.failed_checks) || checks.filter(c => !c.passed).length,
+    critical_failures: arr(d.critical_failures),
+    summary: d.summary || '',
+    checks
+  };
+}
+
+async function callAgentScore(url) {
+  if (!url) return normalizeAgentScore({});
+  try {
+    const res = await fetch('/agent-score?url=' + encodeURIComponent(url), { cache: 'no-store' });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Agent Score request failed');
+    const score = normalizeAgentScore(data);
+    dbg('agent score', score);
+    return score;
+  } catch (e) {
+    dbg('agent score failed', { url, error: e.message || String(e) });
+    return normalizeAgentScore({ summary: 'Agent Score unavailable for this run.' });
+  }
+}
+
+function inferDeveloperSurface(account) {
+  const text = `${account.description || ''} ${(account.tech_stack || []).join(' ')}`.toLowerCase();
+  return /(api|sdk|developer|developers|platform|infrastructure|cloud|framework|open-source|agent|llm|database|observability|workflow|serverless|gpu|tool)/.test(text);
+}
+
+function inferDocsOpportunity(account, docsAudit) {
+  const agentScore = docsAudit.agent_score || {};
+  if (Number.isFinite(Number(agentScore.overall_score))) {
+    const score = Number(agentScore.overall_score);
+    if (score < 60) return 2;
+    if (score < 80) return 1;
+    if (score >= 90) return 0;
+  }
+  const platform = String(docsAudit.platform || account.current_docs_solution || '').toLowerCase();
+  const confidence = String(docsAudit.platform_confidence || '').toLowerCase();
+  if (/(mintlify)/.test(platform)) return 0;
+  if (/(gitbook|readme|notion|confluence|custom)/.test(platform)) return confidence === 'low' ? 1 : 2;
+  if (!platform || platform === 'unknown') return 1;
+  return 1;
+}
+
+function localScoreComponents(account) {
+  const docsAudit = account.docsAudit || {};
+  const news = arr(account.recent_news);
+  const complaints = arr(account.docs_complaints);
+  const pains = arr(account.pain_signals);
+  const devrelPosted = bool(account.devrel_job_posted);
+  const employeeCount = parseEmployeeCount(account.size);
+  const sizeKnown = employeeCount != null;
+  const devSurface = inferDeveloperSurface(account);
+  const docsPoints = inferDocsOpportunity(account, docsAudit);
+  return {
+    developer_surface: {
+      applies: devSurface,
+      evidence: devSurface ? 'Description or tech stack shows an external developer/API/platform surface.' : 'No external developer/API/platform surface found.'
+    },
+    docs_opportunity: {
+      points: docsPoints,
+      evidence: docsAudit.agent_score?.summary || (docsPoints > 0 ? `${docsAudit.platform || account.current_docs_solution || 'Unknown'} docs platform with ${docsAudit.platform_confidence || 'low'} confidence.` : 'No docs-platform opportunity counted.')
+    },
+    size_fit: {
+      applies: sizeKnown ? employeeCount >= 50 && employeeCount <= 2000 : false,
+      evidence: sizeKnown ? account.size : 'Company size is unknown; size-fit point withheld.'
+    },
+    devrel_function: {
+      applies: devrelPosted,
+      evidence: devrelPosted ? 'Active DevRel/DX hiring found.' : 'No active DevRel/DX function confirmed.'
+    },
+    docs_pain: {
+      applies: complaints.length > 0 || pains.some(p => /doc|documentation/i.test(String(p))) || (docsAudit.agent_score?.critical_failures || []).length >= 2,
+      evidence: complaints[0] || pains.find(p => /doc|documentation/i.test(String(p))) || ((docsAudit.agent_score?.critical_failures || []).length ? `Agent Score critical failures: ${(docsAudit.agent_score.critical_failures || []).slice(0, 3).join(', ')}.` : 'No verified docs pain found.')
+    },
+    recent_growth: {
+      applies: news.length > 0,
+      evidence: news[0] || 'No recent growth signal found.'
+    },
+    competitor_or_mintlify: { applies: false, evidence: 'No competing docs-platform guard triggered by local inference.' },
+    excellent_docs: { applies: Number(docsAudit.agent_score?.overall_score) >= 90 || (docsAudit.quality_score >= 5 && docsAudit.platform_confidence === 'high'), evidence: docsAudit.agent_score?.summary || docsAudit.quality_notes || 'No Stripe-tier docs evidence.' },
+    large_docs_team: { applies: false, evidence: 'No large dedicated docs team evidence found.' },
+    consumer_only: { applies: !devSurface && /consumer|retail|footwear|apparel|construction/i.test(`${account.description || ''}`), evidence: 'Description appears non-developer-facing.' },
+    over_enterprise: { applies: sizeKnown ? employeeCount > 5000 : false, evidence: sizeKnown ? account.size : 'Company size unknown.' }
+  };
+}
+
+function mergeScoreComponents(modelComponents, inferredComponents, account) {
+  const merged = { ...(modelComponents || {}) };
+  for (const key in inferredComponents) {
+    merged[key] = { ...inferredComponents[key], ...(merged[key] || {}) };
+  }
+  merged.developer_surface.applies = bool(inferredComponents.developer_surface.applies || merged.developer_surface.applies);
+  merged.docs_opportunity.points = inferDocsOpportunity(account, account.docsAudit || {});
+  if (account.docsAudit?.agent_score?.summary) {
+    merged.docs_opportunity.evidence = account.docsAudit.agent_score.summary;
+  }
+  merged.devrel_function.applies = bool(inferredComponents.devrel_function.applies || merged.devrel_function.applies);
+  merged.docs_pain.applies = bool(inferredComponents.docs_pain.applies);
+  if ((account.docsAudit?.agent_score?.critical_failures || []).length && !arr(account.docs_complaints).length) {
+    merged.docs_pain.evidence = `Agent Score critical failures: ${account.docsAudit.agent_score.critical_failures.slice(0, 3).join(', ')}.`;
+  }
+  merged.recent_growth.applies = bool(inferredComponents.recent_growth.applies || merged.recent_growth.applies);
+  merged.excellent_docs.applies = bool(inferredComponents.excellent_docs.applies || merged.excellent_docs.applies);
+  if (inferredComponents.excellent_docs.applies) merged.excellent_docs.evidence = inferredComponents.excellent_docs.evidence;
+  merged.consumer_only.applies = bool(inferredComponents.consumer_only.applies || merged.consumer_only.applies);
+  merged.over_enterprise.applies = bool(inferredComponents.over_enterprise.applies || merged.over_enterprise.applies);
+  return merged;
+}
+
+function calculateICPScore(account) {
+  const c = account.score_components || {};
+  const docsAudit = account.docsAudit || {};
+  const accountText = `${account.name || ''} ${account.description || ''} ${account.current_docs_solution || ''} ${docsAudit.platform || ''}`.toLowerCase();
+  const platform = String(docsAudit.platform || account.current_docs_solution || '').toLowerCase();
+  const localCompetitor = /\b(gitbook|readme|stoplight|redocly|fern)\b/.test(accountText) &&
+    /(docs platform|documentation platform|api documentation|developer documentation|docs product|sdk generator|api reference)/.test(accountText);
+  const employeeCount = parseEmployeeCount(account.size);
+  const sizeFit = employeeCount ? employeeCount >= 50 && employeeCount <= 2000 : !!c.size_fit?.applies;
+  const overEnterprise = employeeCount ? employeeCount > 5000 : !!c.over_enterprise?.applies;
+  const docsPoints = localCompetitor ? 0 : Math.max(0, Math.min(2, Number(c.docs_opportunity?.points ?? (
+    ['gitbook', 'readme', 'notion', 'confluence', 'custom'].includes(platform) ? 2 : platform === 'unknown' || !platform ? 1 : 0
+  ))));
+
+  const lines = [
+    scoreLine('External developer surface', c.developer_surface?.applies ? 3 : 0, c.developer_surface?.evidence),
+    scoreLine('Agent readiness opportunity', docsPoints, c.docs_opportunity?.evidence || `${docsAudit.platform || 'Unknown'} docs platform`),
+    scoreLine('Company size fit', sizeFit ? 1 : 0, c.size_fit?.evidence || account.size),
+    scoreLine('DevRel / DX function', c.devrel_function?.applies ? 1 : 0, c.devrel_function?.evidence),
+    scoreLine('Docs pain signal', c.docs_pain?.applies ? 1 : 0, c.docs_pain?.evidence),
+    scoreLine('Recent growth / urgency', c.recent_growth?.applies ? 1 : 0, c.recent_growth?.evidence),
+    scoreLine('Active DevRel hiring', account.devrel_job_posted ? 1 : 0, account.devrel_job_posted ? 'Active DevRel/DX job signal found.' : 'No active DevRel/DX job confirmed.')
+  ];
+
+  const penalties = [
+    scoreLine('Competing docs vendor / Mintlify itself', (localCompetitor || c.competitor_or_mintlify?.applies) ? -10 : 0, localCompetitor ? 'Local guard detected this company as a competing docs/API documentation platform.' : c.competitor_or_mintlify?.evidence),
+    scoreLine('Stripe-tier docs quality', c.excellent_docs?.applies ? -3 : 0, c.excellent_docs?.evidence),
+    scoreLine('Large in-house docs team', c.large_docs_team?.applies ? -2 : 0, c.large_docs_team?.evidence),
+    scoreLine('Consumer-only surface', c.consumer_only?.applies ? -2 : 0, c.consumer_only?.evidence),
+    scoreLine('Enterprise size drag', overEnterprise ? -1 : 0, c.over_enterprise?.evidence || account.size)
+  ].filter(l => l.points !== 0);
+
+  const raw = [...lines, ...penalties].reduce((sum, l) => sum + l.points, 0);
+  const fitScore = Math.max(0, Math.min(10, raw));
+  return { fitScore, raw, lines, penalties };
+}
+
+function applyDeterministicScore(account) {
+  const score = calculateICPScore(account);
+  account.fit_score = score.fitScore;
+  account.score_breakdown = score;
+  account = ensureNarrative(account);
+  account = sanitizeMessaging(account);
+  account.hypothesis = `${account.hypothesis || ''} Score math: ${score.raw} raw, capped to ${score.fitScore}/10.`.trim();
+  return account;
+}
+
+function ensureNarrative(account) {
+  const news = arr(account.recent_news);
+  const docsPain = account.score_components?.docs_pain?.applies;
+  const devSurface = account.score_components?.developer_surface?.applies;
+  const devrel = bool(account.devrel_job_posted);
+  if (!account.why_buy_now) {
+    account.why_buy_now = news[0] || 'No strong urgency signal';
+  }
+  if (!account.why_buy_anything) {
+    if (docsPain) account.why_buy_anything = account.score_components.docs_pain.evidence;
+    else if (news[0] || devrel) account.why_buy_anything = `No verified docs pain found.${news[0] ? ` ${news[0]}.` : ''}${devrel ? ' Active DevRel/DX hiring makes developer education an operating priority.' : ''}`.trim();
+    else account.why_buy_anything = devSurface ? 'No verified docs pain found; the account is interesting because it has a developer-facing product surface.' : 'No verified reason from available evidence.';
+  }
+  if (!account.why_buy_mintlify) {
+    const platform = account.docsAudit?.platform || account.current_docs_solution || 'Unknown';
+    account.why_buy_mintlify = platform === 'Unknown'
+      ? 'No verified docs-platform weakness found; Mintlify angle is based on developer-surface complexity and active DX investment.'
+      : `Docs platform evidence points to ${platform}; Mintlify angle depends on whether that stack limits search, content quality, or iteration speed.`;
+  }
+  if (!account.hypothesis) {
+    account.hypothesis = account.fit_score >= 7 ? 'Strong ICP fit based on local deterministic scoring.' : account.fit_score >= 4 ? 'Moderate ICP fit based on local deterministic scoring.' : 'Weak ICP fit based on local deterministic scoring.';
+  }
+  return account;
+}
+
+function sanitizeMessaging(account) {
+  const docsPain = account.score_components?.docs_pain?.applies;
+  const weakDocsPhrase = /(may|might|could|likely|possibly).{0,80}(doc|documentation)|doc.{0,80}(may|might|could|likely|possibly)|not match.{0,40}(product|quality)|as high-performance as/i;
+  if (!docsPain && weakDocsPhrase.test(account.why_buy_anything || '')) {
+    const urgency = account.why_buy_now && account.why_buy_now !== 'No strong urgency signal'
+      ? ` ${account.why_buy_now}`
+      : '';
+    const devrel = account.devrel_job_posted ? ' They are actively hiring for DevRel/DX, so developer education is an operating priority.' : '';
+    account.why_buy_anything = `No verified docs pain found.${urgency}${devrel}`.trim();
+  }
+  if (weakDocsPhrase.test(account.why_buy_mintlify || '')) {
+    const platform = account.docsAudit?.platform && account.docsAudit.platform !== 'Unknown'
+      ? `Their docs platform was identified as ${account.docsAudit.platform}.`
+      : 'No verified docs-platform weakness found.';
+    account.why_buy_mintlify = `${platform} Mintlify angle is based on developer-surface complexity, docs/search quality, and active DX investment.`;
+  }
+  account.why_buy_anything_sources = normalizeSources(account.why_buy_anything_sources, account.name, account.why_buy_anything);
+  account.why_buy_mintlify_sources = normalizeSources(account.why_buy_mintlify_sources, account.name, account.why_buy_mintlify);
+  account.why_buy_now_sources = normalizeSources(account.why_buy_now_sources || account.why_now_sources, account.name, account.why_buy_now);
+  return account;
+}
+
+function normalizeSources(sources, company, claim) {
+  if (Array.isArray(sources) && sources.length) return sources.slice(0, 3);
+  const text = String(claim || '').trim();
+  if (!text || text === 'No strong urgency signal') return [];
+  return [{
+    label: 'Search evidence',
+    query: `${company || ''} ${text}`.trim()
+  }];
+}
+
+// ── Pipeline entry ─────────────────────────────────────────────────────────
+async function runPipeline() {
+  if (document.getElementById('run-btn').disabled) return;
+  const company = document.getElementById('company-input').value.trim();
+  if (!company) {
+    const inp = document.getElementById('company-input');
+    inp.classList.add('input-error');
+    inp.placeholder = 'Enter a company name first';
+    setTimeout(() => { inp.classList.remove('input-error'); inp.placeholder = 'Company name (e.g. Nebius)'; }, 2500);
+    return;
+  }
+  if (!localStorage.getItem('pplx-api-key')) {
+    setKeyStatus('Enter API key first', true);
+    return;
+  }
+
+  accountData     = null;
+  rawContactsData = [];
+  contactsData    = [];
+  lastEmails      = null;
+
+  ['research','targets','emails'].forEach(s => {
+    hide(s + '-section');
+    setContent(s, '');
+    setStatus(s, '', '');
+  });
+
+  document.getElementById('run-btn').disabled = true;
+  try {
+    await runModule01(company);
+  } finally {
+    document.getElementById('run-btn').disabled = false;
+  }
+}
+
+// ── Module 01 — Company Research ───────────────────────────────────────────
+async function runModule01(company, opts = {}) {
+  const quiet = !!opts.quiet;
+  if (!quiet) {
+    show('research-section');
+    setStatus('research', '● Running...', 'running');
+    renderSteps('research', [
+      'Searching company overview',
+      'Detecting pain signals, news & running Agent Score',
+      'Calculating ICP fit'
+    ]);
+  }
+
+  const SYS      = 'You are a B2B research assistant. Always respond with valid JSON only. No prose, no markdown, just JSON.';
+  const SYS_SRCH = 'You are a B2B research assistant. Search the web and report everything you find. Write your findings as prose, then end your response with a JSON block containing the structured summary.';
+  const knownAccountsContext = getKnownAccountsContext();
+  let c1, c2, c2b, docsAudit;
+
+  // Call 1 — Company overview (web search)
+  if (!quiet) stepActive('research', 0);
+  try {
+    const txt = await callAI(SYS_SRCH,
+      `Search for information about the company "${company}".
+
+Find: what they build and who uses it, technology stack, company size, current documentation platform (Gitbook, ReadMe, Notion, custom, etc.), and their primary web domain.
+
+After searching, end your response with this JSON:
+\`\`\`json
+{
+  "name": "official company name",
+  "description": "2-3 sentence description of what they build and who uses it",
+  "size": "e.g. 200-500 employees",
+  "tech_stack": ["tech1", "tech2"],
+  "current_docs_solution": "e.g. Gitbook",
+  "domain": "primarydomain.com"
+}
+\`\`\``, SEARCH_MODEL);
+    c1 = normalizeOverview(parseOrDefault(txt, 'research', {}), company);
+  } catch(e) { if (!quiet) showError('research', e.message); return; }
+  if (!quiet) stepDone('research', 0);
+  await sleep(2000);
+
+  // Call 2 — News + docs pain (web search)
+  if (!quiet) stepActive('research', 1);
+  try {
+    const year = new Date().getFullYear();
+    // Use the short/common name for searches (strip legal suffixes that break queries)
+    const shortName = c1.name
+      .replace(/[,\s]+(N\.V\.?|Inc\.?|Ltd\.?|LLC|Corp\.?)\s*$/i, '')
+      .replace(/\b(Group|Holdings|Technologies|International)\b/gi, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    // Also keep the original user-typed name as a fallback
+    const searchNames = shortName.toLowerCase() === company.toLowerCase()
+      ? `"${shortName}"`
+      : `"${shortName}" OR "${company}"`;
+
+    // Run news+pain, devrel job check, and docs audit in parallel.
+    // Keep partial results if one provider call fails or returns malformed output.
+    const researchCalls = [
+      callAI(SYS_SRCH,
+        `Search for recent news and docs pain signals about ${searchNames} (${c1.domain}). Run ALL searches below.
+
+Important disambiguation: prefer results that mention ${c1.domain}, "buildwithfern.com" when applicable, the company's product, or the exact company context. Ignore unrelated entities with the same name, such as weather events, plants, people, or unrelated organizations.
+
+SEARCH A — Recent news (most important):
+- ${searchNames} news ${year}
+- ${searchNames} funding
+- ${searchNames} "Series A" OR "Series B" OR "Series C"
+- ${searchNames} "raised" "valuation"
+- ${searchNames} "announces" "raised"
+- "${c1.domain}" news ${year}
+- "${c1.domain}" funding OR investment OR acquisition OR Postman ${year} OR ${year - 1}
+- "${c1.domain}" "Series A" OR "Series B" OR "Series C" OR "raised"
+- "${c1.domain}" site:blog.${c1.domain} funding OR "Series" OR "raised"
+- "${c1.domain}/blog" funding OR "Series" OR "raised"
+- "${c1.domain}/news" funding OR "Series" OR "raised"
+- "${c1.domain}/newsroom" funding OR "Series" OR "raised"
+- "${c1.domain}" site:techcrunch.com funding OR "Series" OR "raised"
+- ${searchNames} funding OR investment OR "raised" OR "series" ${year} OR ${year - 1}
+- ${searchNames} partnership OR deal OR contract OR "signed" ${year} OR ${year - 1}
+- ${searchNames} customer OR launch OR expansion ${year}
+- ${c1.domain}/newsroom and ${c1.domain}/blog — press releases
+
+SEARCH C — Docs pain:
+- site:github.com ${searchNames} documentation OR docs
+- ${searchNames} documentation complaints site:reddit.com OR site:news.ycombinator.com
+- ${searchNames} docs site:g2.com OR site:capterra.com
+
+Report findings. Put EVERY news item from SEARCH A into recent_news with dollar amounts and dates.
+
+Funding and acquisition rounds in the last 24 months are mandatory urgency signals. If the company has a Series A/B/C, acquisition, major valuation announcement, or official "we raised" blog post in the last 24 months, recent_news must include it even if other searches are sparse. Prefer official company blog posts, TechCrunch, Fortune, SiliconANGLE, VentureBeat, Crunchbase, Sacra, and investor announcements. Do not return recent_news empty until you have checked company blog + funding/Series searches with the domain. For developer-tool companies, also check exact phrases like "raises $", "raised $", "Series B", "valuation", "led by", and investor names from known snippets.
+
+\`\`\`json
+{
+  "pain_signals": ["specific signal with source"],
+  "docs_complaints": ["specific complaint with source"],
+  "recent_news": ["list every item found — include dollar amounts, dates, and deal names"]
+}
+\`\`\``, SEARCH_MODEL),
+
+      callAI(SYS_SRCH,
+        `Search for active job postings at ${searchNames} (${c1.domain}) for developer relations, developer advocate, or developer experience roles.
+
+Run these searches:
+- ${searchNames} "developer advocate" OR "developer relations" OR "devrel" job
+- ${searchNames} "developer advocate" OR "developer relations" site:greenhouse.io OR site:lever.co OR site:boards.greenhouse.io OR site:ashbyhq.com
+- ${searchNames} "developer experience engineer" OR "head of developer relations" OR "VP developer relations" job opening
+- "${c1.domain}" "developer advocate" OR "developer relations" job
+
+Set devrel_job_posted to true if ANY search above returned at least one active open role. Only false if every search returned zero results.
+
+\`\`\`json
+{ "devrel_job_posted": false }
+\`\`\``, SEARCH_MODEL),
+
+      callAI('You are a technical researcher auditing developer documentation platforms. Use available search/web evidence to identify the docs platform. If direct page source or network inspection is not available, do not refuse and do not explain limitations in prose; return the requested JSON with platform "Unknown" or lower confidence and put limitations in negative_checks.',
+        `You are auditing the DEVELOPER DOCUMENTATION PLATFORM used by ${searchNames} (${c1.domain}). Do NOT report news, funding, or business info — only docs platform findings.
+
+You may not have direct browser DevTools access. That is fine. Never refuse. Always return the JSON schema below. If you cannot inspect source/network/repo evidence, set platform to "Unknown" or low-confidence based on available evidence and list the limitation in negative_checks.
+
+If the company itself is a documentation platform vendor or API docs vendor (for example Fern, GitBook, ReadMe, Stoplight, Redocly), identify that truthfully. For Fern / buildwithfern.com specifically, the company platform is "Fern" because Fern builds API documentation and SDK generation tooling.
+
+Visit and examine these specific URLs — report what you actually see on each page:
+- docs.${c1.domain}
+- developer.${c1.domain}
+- ${c1.domain}/docs
+- ${c1.domain}/api-reference
+- ${c1.domain}/api
+
+Also run these targeted searches:
+- site:docs.${c1.domain}
+- site:developer.${c1.domain}
+- "${c1.domain}" OR "${searchNames}" "powered by mintlify"
+- "${c1.domain}" OR "${searchNames}" "powered by gitbook"
+- "${c1.domain}" OR "${searchNames}" mintlify.b-cdn.net OR mintlify.com docs
+- "${c1.domain}" OR "${searchNames}" "mint.json" OR "docs.json" OR "docusaurus.config" OR "fern"
+- site:github.com ${searchNames} "mint.json" OR "docs.json" OR "docusaurus.config" OR "fern"
+- site:github.com ${searchNames} ".vitepress" OR "nextra" OR "fumadocs" OR "redocly"
+- site:mintlify.com/customers "${searchNames}" OR site:mintlify.com/customers "${c1.domain}"
+- https://www.mintlify.com/customers for this company name
+- "${searchNames}" mintlify customer OR "uses mintlify" OR "built with mintlify"
+- "${c1.domain}" mintlify
+- "${c1.domain}" readme.io OR gitbook.io OR docusaurus docs platform
+
+Saved Mintlify account/customer context from the SDR:
+${knownAccountsContext}
+
+IDENTIFY the docs platform from these signals:
+- Mintlify: "Powered by Mintlify" in actual docs footer/source, mintlify.b-cdn.net or mintcdn.com asset URLs on the docs site, mintlify scripts on the docs site, public mint.json, or company docs repo says it runs Mintlify.
+- GitBook: gitbook.io/app.gitbook.com assets, GitBook script/source markers, "Powered by GitBook", or GitBook docs URL.
+- ReadMe: readme.io/readme.com assets, rdmd CSS/classes, readme-io markers, or "Powered by ReadMe".
+- Docusaurus: __docusaurus global, docusaurus.config in public repo, @docusaurus, /assets/js/main.* Docusaurus bundle, or docusaurus route/build markers.
+- VitePress: vitepress source markers, .vitepress in repo, VPNav/VPContent classes.
+- Nextra: nextra source markers, nextra-theme-docs, Next.js docs repo using Nextra.
+- Fumadocs: fumadocs source markers or repo config.
+- Fern: buildwithfern, fern-api, fern-docs, docs.yml/openapi generated by Fern, or repo says Fern.
+- Redocly: redocly, redoc-static, redoc script markers, or Redocly config.
+- Confluence: atlassian.net/wiki URLs or Confluence branding.
+- Notion: notion.so or notion.site docs URL.
+- Stoplight: stoplight.io scripts, URLs, or Elements markers.
+- Custom-built: actual docs site is accessible, but source/network/repo checks found no known docs platform markers. Use Custom only after listing the negative checks.
+- Unknown: could not access enough evidence or platform cannot be identified.
+- If unable to inspect source/network: still return JSON, use platform "Unknown" unless company/product evidence proves a platform, set platform_confidence "low", and put "Could not inspect live source/network" in negative_checks.
+
+Confidence rules:
+- high: direct source/network marker, public repo config, footer badge, or official docs/build docs confirming platform.
+- medium: multiple indirect signals, route structure plus search endpoint, or strong repo/package evidence.
+- low: visual similarity or weak search snippets only.
+- unknown: no source-level evidence.
+
+Perform and summarize these backend probes:
+1. Page source / network markers: scripts, CSS, CDN URLs, global variables, meta generator.
+2. Search/index endpoints: Algolia, Orama, Mintlify search, GitBook search, ReadMe search, or custom endpoints.
+3. Public repo/config evidence: mint.json, docs.json, docusaurus.config, .vitepress, nextra, fumadocs, fern, redocly.
+4. HTTP/hosting hints if available: Vercel, Netlify, Cloudflare, GitHub Pages. Hosting is not platform proof.
+5. Negative checks: which major platform markers were absent.
+
+IMPORTANT: A company appearing on https://www.mintlify.com/customers or a Mintlify customer story is proof that they are a Mintlify customer/partner, but it is NOT by itself proof that their current primary docs platform is Mintlify. Keep platform focused on the actual docs site. Put customer-page evidence in mintlify_customer_evidence only when you found it on mintlify.com. Do not use the saved account context to set mintlify_customer; the browser checks saved notes separately.
+
+ASSESS quality (1-5): 1=missing/broken, 2=sparse/no search, 3=adequate, 4=good UX, 5=polished/comprehensive
+
+End with ONLY this JSON — no other text after it:
+\`\`\`json
+{
+  "docs_url": "exact URL of their docs, or null if not found",
+  "platform": "Mintlify or GitBook or ReadMe or Docusaurus or VitePress or Nextra or Fumadocs or Fern or Redocly or Confluence or Notion or Stoplight or Custom or Unknown",
+  "platform_confidence": "high or medium or low",
+  "platform_signals": ["specific evidence, e.g. Powered by GitBook on docs.example.com"],
+  "source_markers": ["scripts/CSS/CDN/meta/global variables found in page source or network"],
+  "search_markers": ["search/index provider or endpoint evidence"],
+  "repo_markers": ["public repo/config/package evidence"],
+  "hosting_hints": ["hosting/CDN headers or deployment hints; not platform proof"],
+  "negative_checks": ["major platform markers checked and absent"],
+  "mintlify_customer": false,
+  "mintlify_customer_evidence": ["specific evidence from https://www.mintlify.com/customers or another mintlify.com customer story URL"],
+  "quality_score": 3,
+  "quality_notes": "one sentence describing the docs quality"
+}
+\`\`\``, SEARCH_MODEL)
+    ];
+    const settled = await Promise.allSettled(researchCalls);
+    settled.forEach((result, i) => {
+      if (result.status === 'rejected') dbg('research call failed', { index: i, error: result.reason?.message || String(result.reason) });
+    });
+    const txtNews = settled[0].status === 'fulfilled' ? settled[0].value : '{}';
+    const txtJobs = settled[1].status === 'fulfilled' ? settled[1].value : '{}';
+    const txtDocs = settled[2].status === 'fulfilled' ? settled[2].value : '{}';
+
+    const newsData = normalizeNews(parseOrDefault(txtNews, 'research', {}));
+    const jobsData = normalizeJobs(parseOrDefault(txtJobs, 'research', {}));
+    docsAudit = normalizeDocsAudit(parseOrDefault(txtDocs, 'research', {}));
+    const scoreUrl = docsAudit.docs_url || (c1.domain ? `https://docs.${c1.domain}` : '');
+    docsAudit.agent_score = await callAgentScore(scoreUrl);
+    if (docsAudit.agent_score.canonical_url && !docsAudit.docs_url) {
+      docsAudit.docs_url = docsAudit.agent_score.canonical_url;
+    }
+    if (Number.isFinite(Number(docsAudit.agent_score.overall_score))) {
+      const s = Number(docsAudit.agent_score.overall_score);
+      docsAudit.quality_score = s >= 90 ? 5 : s >= 80 ? 4 : s >= 70 ? 3 : s >= 60 ? 2 : 1;
+      docsAudit.quality_notes = docsAudit.agent_score.summary;
+    }
+    const trustedCustomerEvidence = (docsAudit.mintlify_customer_evidence || [])
+      .filter(trustedMintlifyCustomerEvidence);
+    docsAudit.mintlify_customer = trustedCustomerEvidence.length > 0;
+    docsAudit.mintlify_customer_evidence = trustedCustomerEvidence;
+    const knownMatch = findKnownMintlifyAccount(company, c1);
+    if (knownMatch.matched) {
+      docsAudit.mintlify_customer = true;
+      docsAudit.mintlify_customer_evidence = [
+        ...(docsAudit.mintlify_customer_evidence || []),
+        knownMatch.evidence
+      ];
+    }
+    if (docsAudit.platform && docsAudit.platform !== 'Unknown') {
+      c1.current_docs_solution = docsAudit.platform;
+    }
+    c2 = { ...newsData, devrel_job_posted: jobsData.devrel_job_posted, jobsData };
+  } catch(e) {
+    dbg('research parallel step fallback', e.message || String(e));
+    docsAudit = normalizeDocsAudit({});
+    docsAudit.agent_score = await callAgentScore(c1?.domain ? `https://docs.${c1.domain}` : '');
+    c2 = normalizeNews({});
+    c2.devrel_job_posted = false;
+  }
+  if (!quiet) stepDone('research', 1);
+  await sleep(2000);
+
+  // Call 3 — ICP qualification evidence (synthesis only, score is calculated locally)
+  if (!quiet) stepActive('research', 2);
+  try {
+    const txt = await callAI(SYS,
+      `You are a skeptical SDR manager at Mintlify (developer docs platform) reviewing an account before approving outreach.
+
+You are scoring fit for Mintlify — a developer documentation platform. Mintlify sells to companies that have external developers using their product (API, SDK, or platform) AND whose documentation is hard for agents to navigate, parse, or use.
+
+Write with evidence discipline. Do not use hedge words like "may", "might", "could", "likely", "possibly", or generic lines like "docs may not match product quality." If evidence is missing, say exactly "No verified docs pain found" or "No verified reason from available evidence." Make the strongest absolute claim supported by the inputs, and no stronger.
+
+Good why_buy_anything examples:
+- "Modal is hiring two Developer Relations Engineers while expanding after an $87M Series B, so developer education is an active operating priority."
+- "LangChain has a large developer ecosystem and an active Developer Advocate role for LangSmith, so docs quality directly affects product adoption."
+- "No verified docs pain found; the account is still interesting because of developer surface, growth, and DevRel hiring."
+
+Bad examples:
+- "Their documentation may not match their product quality."
+- "Mintlify can help create docs as high-performance as their infrastructure."
+- "They might need better documentation as they grow."
+
+Account: ${c1.name}, ${c1.size}, currently using ${c1.current_docs_solution}${docsAudit && docsAudit.platform && docsAudit.platform !== 'Unknown' ? ` (confirmed: ${docsAudit.platform}, ${docsAudit.platform_confidence} confidence)` : ''}.
+Known Mintlify customer/partner: ${docsAudit && docsAudit.mintlify_customer ? 'true' : 'false'}
+Mintlify customer evidence: ${JSON.stringify((docsAudit && docsAudit.mintlify_customer_evidence) || [])}
+Saved account/customer context: ${knownAccountsContext}
+Description: ${c1.description}
+Tech stack: ${(c1.tech_stack || []).join(', ')}
+Pain signals: ${JSON.stringify(c2.pain_signals || [])}
+DevRel job posted: ${c2.devrel_job_posted}
+Docs complaints: ${JSON.stringify(c2.docs_complaints || [])}
+Recent news: ${JSON.stringify(c2.recent_news || [])}
+Docs audit: ${JSON.stringify(docsAudit || {})}
+
+Return evidence for the deterministic score calculator. The browser will calculate points locally, so do not invent a final score.
+
+ADD points:
++3 if external developers use their API, SDK, or platform — infer this from the description if not explicit. Cloud platforms, AI infrastructure, developer tools, APIs, SDKs all qualify. If the company description mentions serving developers, AI builders, or providing infrastructure/APIs, award this.
++2 if Agent Score is below 60 OR current docs platform is weak (GitBook, ReadMe, Notion, Confluence, custom-built). +1 if Agent Score is 60-79 or docs platform is unknown/not found.
++1 if company size is 50–2,000 employees (Mintlify's sales motion fits this range)
++1 if a DevRel, Developer Advocate, or Developer Experience function exists or is actively being built (someone is doing this work or they hired recently)
++1 if there is a specific complaint or Agent Score critical failure showing their docs are hard for agents to navigate/read
++1 if there is a recent funding round, major partnership, growth signal, or major customer win in the past 18 months — look at the recent_news array
++1 if devrel_job_posted is true — a DevRel/DX job listing is live, signaling active investment right now (this is a SEPARATE point from the DevRel function point above — both can apply)
+
+SUBTRACT points:
+-10 if the company IS Mintlify or makes a competing documentation platform (GitBook, ReadMe, Docusaurus, Confluence, Notion, Stoplight, or similar) — score becomes 0, stop immediately
+-3 if their documentation is genuinely excellent and well-known (Stripe-tier — industry benchmark, developers rave about it)
+-2 if they have a large dedicated in-house technical writing or docs team (5+ people)
+-2 if the company is primarily consumer-facing with no meaningful external developer surface
+-1 if the company is over 5,000 employees (long sales cycles, complex procurement)
+
+DO NOT mark competitor_or_mintlify true because the company already uses Mintlify or appears on Mintlify's customer page. Score them normally as an ICP example, as if there had never been a prior commercial relationship. Use the customer evidence only as account context and mention it in customer_note.
+
+Return ONLY this JSON object:
+{
+  "why_buy_anything": "one evidence-backed reason to act now or invest in docs/DX; if no verified docs pain exists, say that explicitly and cite growth/DevRel/developer-surface evidence instead",
+  "why_buy_mintlify": "specific Mintlify angle tied to verified docs platform/evidence; if no platform weakness was verified, say 'No verified docs-platform weakness found; Mintlify angle is based on developer-surface complexity and active DX investment.'",
+  "why_buy_now": "REQUIRED: if recent_news array has ANY entries, cite the most compelling one with its dollar amount and date. Only write 'No strong urgency signal' if recent_news is empty.",
+  "why_buy_anything_sources": [{ "label": "short label", "url": "exact source URL if known, otherwise empty", "query": "Google search query fallback" }],
+  "why_buy_mintlify_sources": [{ "label": "short label", "url": "exact source URL if known, otherwise empty", "query": "Google search query fallback" }],
+  "why_buy_now_sources": [{ "label": "short label", "url": "exact source URL if known, otherwise empty", "query": "Google search query fallback" }],
+  "customer_note": "if known Mintlify customer/partner, write a short note that this is a proven ICP / existing customer-page match; otherwise empty string",
+  "score_components": {
+    "developer_surface": { "applies": true, "evidence": "specific evidence" },
+    "docs_opportunity": { "points": 2, "evidence": "0, 1, or 2 points and why, prioritizing Agent Score when available" },
+    "size_fit": { "applies": true, "evidence": "specific evidence" },
+    "devrel_function": { "applies": true, "evidence": "specific evidence" },
+    "docs_pain": { "applies": false, "evidence": "specific evidence or why not" },
+    "recent_growth": { "applies": true, "evidence": "specific evidence" },
+    "competitor_or_mintlify": { "applies": false, "evidence": "true for Mintlify itself or competing docs/API documentation tools such as Fern, GitBook, ReadMe, Stoplight, Redocly" },
+    "excellent_docs": { "applies": false, "evidence": "specific evidence" },
+    "large_docs_team": { "applies": false, "evidence": "specific evidence" },
+    "consumer_only": { "applies": false, "evidence": "specific evidence" },
+    "over_enterprise": { "applies": false, "evidence": "specific evidence" }
+  },
+  "hypothesis": "honest one-sentence verdict on whether this account is worth pursuing and why"
+}`, SYNTH_MODEL);
+    const c3 = parseOrDefault(txt, 'research', {});
+    const baseAccount = { ...c1, ...c2, ...c3, docsAudit: docsAudit || {} };
+    const inferred = localScoreComponents(baseAccount);
+    baseAccount.score_components = mergeScoreComponents(c3.score_components, inferred, baseAccount);
+    accountData = applyDeterministicScore(baseAccount);
+  } catch(e) {
+    dbg('synthesis fallback', e.message || String(e));
+    const baseAccount = {
+      ...c1,
+      ...c2,
+      docsAudit: docsAudit || {},
+      why_buy_anything: 'No verified docs pain found.',
+      why_buy_mintlify: 'No verified docs-platform weakness found; Mintlify angle is based on developer-surface complexity and active DX investment.',
+      why_buy_now: (c2.recent_news || [])[0] || 'No strong urgency signal',
+      customer_note: '',
+      hypothesis: 'Generated from local scoring fallback because synthesis failed.'
+    };
+    baseAccount.score_components = localScoreComponents(baseAccount);
+    accountData = applyDeterministicScore(baseAccount);
+  }
+  if (!quiet) stepDone('research', 2);
+
+  if (!quiet) {
+    setStatus('research', '&#10003; Done', 'done');
+    renderAccount();
+  }
+}
+
+function renderAccount() {
+  const a = accountData;
+  const da = a.docsAudit || {};
+  const sb = a.score_breakdown || calculateICPScore(a);
+  const scoreColor = a.fit_score >= 7 ? '#3fb950' : a.fit_score >= 5 ? '#d29922' : '#f85149';
+  const tags = (a.tech_stack || []).map(t => `<span class="tag">${esc(t)}</span>`).join('');
+  const pains = (a.pain_signals || []).map(p => `&#x2022; ${esc(p)}`).join('<br>');
+  const news  = (a.recent_news  || []).map(n => `&#x2022; ${esc(n)}`).join('<br>');
+  const scoreRows = [...(sb.lines || []), ...(sb.penalties || [])]
+    .map(l => `<div class="score-item">
+      <div class="score-item-head">
+        <span>${esc(l.label)}</span>
+        <span class="score-points ${l.points < 0 ? 'neg' : ''}">${l.points > 0 ? '+' : ''}${l.points}</span>
+      </div>
+      <div class="score-evidence">${esc(l.evidence)}</div>
+    </div>`).join('');
+
+  // Docs audit card
+  const platformColor = da.platform === 'Mintlify' ? '#f85149' : da.platform === 'Unknown' || !da.platform ? '#8b949e' : '#3fb950';
+  const qualityDots = da.quality_score ? '●'.repeat(da.quality_score) + '○'.repeat(5 - da.quality_score) : '';
+  const agentScore = da.agent_score || {};
+  const agentScoreNum = Number(agentScore.overall_score);
+  const isOfficialAgentScore = agentScore.source === 'mint-cli';
+  const scoreLabel = isOfficialAgentScore ? 'Official Agent Score' : 'Local Readiness';
+  const agentScoreColor = Number.isFinite(agentScoreNum)
+    ? (agentScoreNum >= 80 ? '#3fb950' : agentScoreNum >= 60 ? '#d29922' : '#f85149')
+    : '#8b949e';
+  const docsSignals = (da.platform_signals || []).map(s => `&#x2022; ${esc(s)}`).join('<br>');
+  const sourceMarkers = (da.source_markers || []).map(s => `&#x2022; ${esc(s)}`).join('<br>');
+  const searchMarkers = (da.search_markers || []).map(s => `&#x2022; ${esc(s)}`).join('<br>');
+  const repoMarkers = (da.repo_markers || []).map(s => `&#x2022; ${esc(s)}`).join('<br>');
+  const hostingHints = (da.hosting_hints || []).map(s => `&#x2022; ${esc(s)}`).join('<br>');
+  const negativeChecks = (da.negative_checks || []).map(s => `&#x2022; ${esc(s)}`).join('<br>');
+  const customerEvidence = (da.mintlify_customer_evidence || []).map(s => `&#x2022; ${esc(s)}`).join('<br>');
+  const docsUrlLink = da.docs_url ? `<a href="${esc(da.docs_url)}" target="_blank" rel="noopener" style="color:#4da6ff;font-size:12px">${esc(da.docs_url)}</a>` : '<span style="color:#8b949e;font-size:12px">URL not found</span>';
+  const failedChecks = (agentScore.checks || [])
+    .filter(c => !c.passed)
+    .slice(0, 8)
+    .map(c => `&#x2022; ${esc(c.label)}${c.evidence ? ` — ${esc(c.evidence)}` : ''}`)
+    .join('<br>');
+  const probeBlock = [
+    failedChecks ? ['Agent Score failed checks', failedChecks] : null,
+    sourceMarkers ? ['Source / network markers', sourceMarkers] : null,
+    searchMarkers ? ['Search markers', searchMarkers] : null,
+    repoMarkers ? ['Repo / config markers', repoMarkers] : null,
+    hostingHints ? ['Hosting hints', hostingHints] : null,
+    negativeChecks ? ['Negative checks', negativeChecks] : null
+  ].filter(Boolean).map(([label, body]) =>
+    `<details style="margin-top:7px;font-size:12px;color:#8b949e;line-height:1.6">
+      <summary style="cursor:pointer;color:#c9d1d9">${label}</summary>
+      <div style="margin-top:4px">${body}</div>
+    </details>`
+  ).join('');
+  const docsCard = `<div class="docs-audit-card">
+    <div class="docs-audit-header">
+      <span class="docs-platform-badge" style="color:${platformColor}">${esc(da.platform || 'Unknown')}</span>
+      <span class="docs-confidence">${da.platform_confidence ? `(${esc(da.platform_confidence)} confidence)` : ''}</span>
+      ${docsUrlLink}
+      ${Number.isFinite(agentScoreNum) ? `<span class="agent-score-pill" title="${esc(scoreLabel)}" style="color:${agentScoreColor}">${agentScoreNum}<small>/100 ${esc(agentScore.overall_grade || '')}</small></span>` : ''}
+      ${qualityDots ? `<span class="docs-quality-dots" title="Docs quality ${da.quality_score}/5">${qualityDots}</span>` : ''}
+    </div>
+    ${Number.isFinite(agentScoreNum) ? `<div class="docs-quality-note"><strong>${esc(scoreLabel)}</strong>${agentScore.fallback_reason ? ` — fallback: ${esc(agentScore.fallback_reason)}` : ''}</div>` : ''}
+    ${da.quality_notes ? `<div class="docs-quality-note">${esc(da.quality_notes)}</div>` : ''}
+    ${docsSignals ? `<div class="docs-signals" style="margin-top:6px;font-size:12px;color:#8b949e;line-height:1.6">${docsSignals}</div>` : ''}
+    ${probeBlock}
+    ${da.mintlify_customer ? `<div class="docs-signals" style="margin-top:8px;font-size:12px;color:#d29922;line-height:1.6"><strong>Mintlify customer-page match</strong>${customerEvidence ? `<br>${customerEvidence}` : ''}</div>` : ''}
+  </div>`;
+
+  setContent('research', `<div class="module-body">
+    <div class="account-card">
+      <div class="acct-field full">
+        <div class="field-label">Company</div>
+        <div class="field-value" style="font-size:15px;font-weight:600">
+          ${esc(a.name)}
+          <span style="font-size:12px;font-weight:400;color:#8b949e;margin-left:6px">${esc(a.size)} &middot; ${esc(a.domain)}</span>
+        </div>
+      </div>
+      <div class="acct-field full">
+        <div class="field-label">Description</div>
+        <div class="field-value">${esc(a.description)}</div>
+      </div>
+      <div class="acct-field full">
+        <div class="field-label">Current Docs Platform</div>
+        <div class="field-value">${docsCard}</div>
+      </div>
+      <div class="acct-field">
+        <div class="field-label">Why Buy Anything</div>
+        <div class="field-value">${esc(a.why_buy_anything)}${renderSourceLinks(a.why_buy_anything_sources)}</div>
+      </div>
+      <div class="acct-field">
+        <div class="field-label">Why Mintlify</div>
+        <div class="field-value">${esc(a.why_buy_mintlify)}${renderSourceLinks(a.why_buy_mintlify_sources)}</div>
+      </div>
+      <div class="acct-field">
+        <div class="field-label">Why Now</div>
+        <div class="field-value">${esc(a.why_buy_now)}${renderSourceLinks(a.why_now_sources || a.why_buy_now_sources)}</div>
+      </div>
+      <div class="acct-field">
+        <div class="field-label">Fit Score</div>
+        <div class="field-value"><span class="fit-score" style="color:${scoreColor}">${a.fit_score}/10</span></div>
+      </div>
+      <div class="acct-field full">
+        <div class="field-label">Score Breakdown</div>
+        <div class="field-value"><div class="score-grid">${scoreRows}</div></div>
+      </div>
+      ${a.customer_note ? `<div class="acct-field full">
+        <div class="field-label">Mintlify Customer Note</div>
+        <div class="field-value">${esc(a.customer_note)}</div>
+      </div>` : ''}
+      <div class="acct-field full">
+        <div class="field-label">Hypothesis</div>
+        <div class="field-value" style="font-style:italic">"${esc(a.hypothesis)}"</div>
+      </div>
+      ${news ? `<div class="acct-field full">
+        <div class="field-label">Recent News</div>
+        <div class="field-value" style="line-height:1.7">${news}</div>
+      </div>` : ''}
+      ${pains ? `<div class="acct-field full">
+        <div class="field-label">Pain Signals</div>
+        <div class="field-value" style="line-height:1.7">${pains}</div>
+      </div>` : ''}
+      ${tags ? `<div class="acct-field full">
+        <div class="field-label">Tech Stack</div>
+        <div class="field-value"><div class="tag-row">${tags}</div></div>
+      </div>` : ''}
+      <div class="acct-field full">
+        <button class="btn-ghost" onclick="runModule02()">Find targets / draft outreach</button>
+      </div>
+    </div>
+  </div>`);
+}
+
+// ── Module 02 — Target Intelligence ───────────────────────────────────────
+async function runModule02() {
+  show('targets-section');
+  setStatus('targets', '● Running...', 'running');
+  renderSteps('targets', [
+    'Searching LinkedIn, GitHub, conferences, team pages',
+    'Verifying profiles and finding email patterns',
+    'Ranking top 5 targets'
+  ]);
+
+  const company = accountData.name
+    .replace(/[,\s]+(N\.V\.?|Inc\.?|Ltd\.?|LLC|Corp\.?)\s*$/i, '')
+    .replace(/\b(Group|Holdings|Technologies|International)\b/gi, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const domain  = accountData.domain;
+  const orgGuess = domain.split('.')[0];
+  const SYS_REAL = 'You are a B2B research assistant finding real, verifiable people. Search the web and report what you find in prose. Never invent names — only include people found at real public URLs. If DevRel roles are actively hiring but no DevRel individuals exist yet, include the CTO or VP Engineering instead — they own developer success by default at pre-DevRel companies. End your response with a JSON block containing your findings.';
+  let raw, enriched;
+
+  // Call 1 — Primary contact discovery (web search)
+  stepActive('targets', 0);
+  try {
+    const txt = await callAI(SYS_REAL,
+      `Find real, named employees at "${company}" (domain: ${domain}) who work in developer relations, documentation, or developer experience. Cast a wide net — search all sources below.
+
+CRITICAL RULES:
+- Only include people where you found their actual name at a real public URL
+- Do NOT include "Someone at ${company}" or role placeholders — if you can't find a real name, skip it
+- Fewer real results is better than more invented ones
+- Do NOT guess or construct LinkedIn profile URLs — leave linkedin_url null always
+- LinkedIn search results ARE allowed as a source for finding names — Perplexity can read LinkedIn. Just never construct a linkedin.com/in/... URL yourself.
+
+Search ALL of these sources:
+1. LinkedIn: "${company}" "developer advocate" OR "developer relations" OR "technical writer" OR "developer experience" — Perplexity can surface LinkedIn profiles with names and titles
+2. GitHub org members: github.com/${orgGuess}/people — look at each person's bio for DevRel/docs/DX titles. Also: site:github.com "${company}" "developer advocate" OR "technical writer" OR "devrel"
+3. Conference speakers: "${company}" site:sessionize.com OR site:sched.com — speaker bios include employer
+4. Company team/about page: ${domain}/about OR ${domain}/team OR ${domain}/people — many list employees by name
+5. Company blog: ${domain}/blog OR developer.${domain}/blog — look for author bylines
+6. Press and interviews: "${company}" "developer advocate" OR "head of developer relations" OR "devrel" — find quotes in TechCrunch, VentureBeat, podcasts, YouTube
+7. Twitter/X: site:x.com "${company}" developer advocate OR devrel — public profiles with company in bio
+8. General web: "${company}" developer advocate 2023 OR 2024 OR 2025 — any public mention of a named DevRel person
+
+MANDATORY FALLBACK — if you found fewer than 2 named people above, you MUST find executives. Run ALL of these:
+- "${company}" CEO — news articles, press releases, TechCrunch, Forbes, Bloomberg will name the CEO
+- "${company}" CTO OR "chief technology officer" — same sources
+- "${company}" founder — founders are always named in press
+- "${company}" leadership OR executive OR "management team"
+- ${domain}/about OR ${domain}/team OR ${domain}/leadership OR ${domain}/company
+
+IMPORTANT: Every company has a CEO and CTO with real names that appear in press coverage and company pages. If you got 0 people from the primary searches, you must return at least the CEO by name — search harder. "No results found" is not acceptable if the company has raised money or made news.
+
+Include executives with their actual title (e.g. "CEO", "CTO", "VP Engineering"). They are valid targets when no dedicated DevRel function exists yet.
+
+Roles to prioritize (in order):
+1. Developer Advocate / Developer Relations
+2. Head/VP/Director of Developer Relations
+3. Technical Writer / Head of Documentation
+4. Developer Experience Engineer
+5. CTO or VP Engineering (only when no DevRel function exists yet — they own developer success by default)
+6. Platform or API Product Manager (smaller companies only)
+
+After searching, end your response with a JSON array of people you actually found. Empty array only if truly none found:
+\`\`\`json
+[
+  {
+    "name": "First Last",
+    "title": "exact job title from their profile or bio",
+    "linkedin_url": null,
+    "source_url": "the actual public URL where you found this person (GitHub profile, conference speaker page, blog post, press article)",
+    "source": "linkedin or github or conference or blog or press",
+    "evidence": "one sentence on what you found — e.g. LinkedIn profile shows Developer Advocate at Nebius since 2023"
+  }
+]
+\`\`\``, SEARCH_MODEL);
+    let parsed = parseOrError(txt, 'targets');
+    if (!parsed) return;
+    raw = Array.isArray(parsed) ? parsed : (parsed.contacts || parsed.people || parsed.results || []);
+    rawContactsData = raw;
+    if (raw.length === 0) {
+      setStatus('targets', 'No contacts auto-found — search links below', 'warn');
+      const liSearches = [
+        { label: `${company} Developer Advocate`, q: `${company} developer advocate` },
+        { label: `${company} Developer Relations`, q: `${company} developer relations` },
+        { label: `${company} Head of DevRel`, q: `${company} head of developer relations` },
+        { label: `${company} CTO`, q: `${company} CTO` },
+        { label: `${company} VP Engineering`, q: `${company} VP engineering` },
+      ].map(({ label, q }) => {
+        const url = `https://www.linkedin.com/search/results/people/?keywords=${encodeURIComponent(q)}`;
+        return `<a href="${url}" target="_blank" rel="noopener" class="li-search-link">🔍 ${esc(label)}</a>`;
+      }).join('');
+      setContent('targets', `<div class="module-body">
+        <div class="warn-card" style="margin-bottom:12px">Not fully functional in demo</div>
+        <div class="li-search-row">${liSearches}</div>
+      </div>`);
+      show('targets-section');
+      return;
+    }
+  } catch(e) { showError('targets', e.message); return; }
+  stepDone('targets', 0);
+  await sleep(2000);
+
+  // Call 2 — Enrichment: email pattern from public sources (web search)
+  stepActive('targets', 1);
+  try {
+    const txt = await callAI(SYS_REAL,
+      `For these contacts at "${company}" (domain: ${domain}), find their email addresses:
+${JSON.stringify(raw)}
+
+Steps:
+1. Find the email pattern for @${domain}: search "@${domain}" in GitHub commits, blog posts, press releases, or any public source. Try variations: first.last, firstlast, first.
+2. Apply the confirmed pattern to construct each person's email.
+3. Do NOT construct LinkedIn profile URLs — these will be wrong. Leave linkedin_url null.
+
+Email confidence rules:
+- "confirmed" = pattern found in 2+ independent public sources
+- "inferred" = pattern found in 1 source
+- "unknown" = no @${domain} email found anywhere
+
+After searching, end your response with a JSON array. Preserve source_url and evidence from the input:
+\`\`\`json
+[
+  {
+    "name": "First Last",
+    "title": "job title",
+    "company": "${company}",
+    "linkedin_url": null,
+    "email": "first.last@${domain} or null",
+    "email_confidence": "confirmed or inferred or unknown",
+    "source_url": "original discovery URL",
+    "evidence": "original evidence string"
+  }
+]
+\`\`\``, SEARCH_MODEL);
+    let parsed = parseOrError(txt, 'targets');
+    if (!parsed) return;
+    enriched = Array.isArray(parsed) ? parsed : [];
+  } catch(e) { showError('targets', e.message); return; }
+  stepDone('targets', 1);
+  await sleep(2000);
+
+  // Call 3 — Rank and synthesize top 5 (synthesis only)
+  stepActive('targets', 2);
+  try {
+    const txt = await callAI(
+      'You are a B2B research assistant. Return valid JSON only.',
+      `Rank these contacts for a Mintlify SDR. Priority order:
+1. Head of Developer Relations
+2. Developer Advocate (IC)
+3. VP or Director of Engineering (only at companies under 200 people)
+4. Platform or API Product Manager
+5. Senior Technical Writer or Head of Documentation
+
+Contacts: ${JSON.stringify(enriched)}
+Account: ${company}, ${accountData.size}, docs: ${accountData.current_docs_solution}
+Pain: ${accountData.why_buy_anything}
+Hypothesis: ${accountData.hypothesis}
+
+Select top 5. Return ONLY a JSON array:
+[
+  {
+    "name": "First Last",
+    "title": "job title",
+    "company": "${company}",
+    "linkedin_url": "URL or null",
+    "email": "email or null",
+    "email_confidence": "confirmed or inferred or unknown",
+    "source_url": "pass through from input contact",
+    "evidence": "pass through from input contact",
+    "why_them": "1-2 sentences on why this specific person",
+    "pain_signal": "specific evidence of docs ownership or pain",
+    "outreach_angle": "one sentence on the exact angle to open with",
+    "receptivity": 7
+  }
+]`, SYNTH_MODEL);
+    let parsed = parseOrError(txt, 'targets');
+    if (!parsed) return;
+    contactsData = Array.isArray(parsed) ? parsed : [];
+  } catch(e) { showError('targets', e.message); return; }
+  stepDone('targets', 2);
+
+  setStatus('targets', '&#10003; Done', 'done');
+  renderContacts();
+}
+
+function renderContacts() {
+  if (!contactsData.length) {
+    setStatus('targets', 'No results', 'err');
+    setContent('targets', `<div class="module-body">
+      <div class="warn-card">Could not find public contacts for ${esc(accountData.name)}. Try a larger developer-facing company with an active GitHub org.</div>
+    </div>`);
+    return;
+  }
+
+  const cards = contactsData.map((c, i) => {
+    const conf = c.email_confidence || 'unknown';
+    const confLabel = conf === 'confirmed' ? '&#10003; confirmed' : conf === 'inferred' ? '~ inferred' : '? unknown';
+    const confClass = 'badge badge-' + conf;
+    const liSearchUrl = 'https://www.linkedin.com/search/results/all/?keywords=' + encodeURIComponent(c.name + ' ' + c.company);
+    return `<div class="contact-card">
+      <div class="c-name">${esc(c.name)}</div>
+      <div class="c-title">${esc(c.title)}</div>
+      ${c.email
+        ? `<div class="c-email">${esc(c.email)}<span class="${confClass}">${confLabel}</span></div>`
+        : `<div class="c-no-email">email unknown</div>`}
+      ${c.evidence ? `<div class="c-evidence">${esc(c.evidence)}</div>` : ''}
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:2px">
+        ${c.source_url ? `<a class="c-linkedin" href="${esc(c.source_url)}" target="_blank" rel="noopener">Source &#8599;</a>` : ''}
+        <a class="c-linkedin" href="${liSearchUrl}" target="_blank" rel="noopener">Search LinkedIn &#8599;</a>
+      </div>
+      <button class="draft-btn" onclick="runModule03(${i})">Draft Email &#8594;</button>
+    </div>`;
+  }).join('');
+
+  setContent('targets', `<div class="module-body">
+    <div class="contacts-grid">${cards}</div>
+  </div>`);
+}
+
+// ── Module 03 — Email Writer ───────────────────────────────────────────────
+async function runModule03(idx) {
+  const contact = contactsData[idx];
+  show('emails-section');
+  document.getElementById('emails-for').textContent = contact.name;
+  setStatus('emails', '● Writing...', 'running');
+  setContent('emails', `<div class="module-body">
+    <div class="loading-steps">
+      <div class="loading-step active"><div class="spinner"></div><span>Writing two email variants for ${esc(contact.name)}...</span></div>
+    </div>
+  </div>`);
+
+  try {
+    const txt = await callAI(
+      'You are an expert SDR writing cold outreach emails. Return valid JSON only.',
+      `Write two cold email variants for this SDR outreach from Josh at Mintlify:
+
+Contact:
+- Name: ${contact.name}
+- Title: ${contact.title}
+- Company: ${contact.company}
+- Pain signal: ${contact.pain_signal || 'not specified'}
+- Best outreach angle: ${contact.outreach_angle || 'not specified'}
+
+Account context:
+- ${accountData.name}: ${accountData.description}
+- Why they need docs help: ${accountData.why_buy_anything}
+- Why Mintlify: ${accountData.why_buy_mintlify}
+- Why now: ${accountData.why_buy_now}
+
+Rules for both emails:
+- Never use: "I hope this finds you well", "just reaching out", "circling back", "following up"
+- No em dashes
+- Subject line: max 8 words, specific not clickbait
+- Plain language — written like a good SDR not a copywriter
+- Exactly one CTA
+- Reference one real Mintlify customer by name: Vercel, Anthropic, Cursor, Resend, or Neon
+- Sign off: Josh at Mintlify
+
+Pain-led variant: Opens with ${contact.name}'s specific pain signal or evidence of docs struggle. Under 100 words total body.
+Insight-led (Challenger) variant: Opens with an industry insight or reframe the prospect may not have considered. Under 110 words total body.
+
+Return ONLY this JSON:
+{
+  "pain_led": {
+    "subject": "subject line max 8 words",
+    "body": "full email body"
+  },
+  "insight_led": {
+    "subject": "subject line max 8 words",
+    "body": "full email body"
+  }
+}`, SYNTH_MODEL);
+
+    const emails = parseOrError(txt, 'emails');
+    if (!emails) return;
+    lastEmails = emails;
+    setStatus('emails', '&#10003; Done', 'done');
+    renderEmails(emails, contact.name);
+  } catch(e) {
+    showError('emails', e.message);
+  }
+}
+
+function renderEmails(emails, contactName) {
+  const variants = [
+    { key: 'pain_led',    label: 'Pain-led' },
+    { key: 'insight_led', label: 'Insight-led (Challenger)' }
+  ];
+
+  const cards = variants.map((v, i) => {
+    const e  = emails[v.key] || {};
+    const wc = wordCount(e.body || '');
+    return `<div class="email-card">
+      <div class="email-variant">${v.label}</div>
+      <div class="email-subject">Subject: ${esc(e.subject || '')}</div>
+      <div class="email-body">${esc(e.body || '')}</div>
+      <div class="email-footer">
+        <span class="word-count">${wc} words</span>
+        <button class="copy-btn" onclick="copyEmail(${i}, this)">Copy</button>
+      </div>
+    </div>`;
+  }).join('');
+
+  setContent('emails', `<div class="module-body">
+    <div class="emails-grid">${cards}</div>
+  </div>`);
+}
+</script>
+</body>
+</html>
+<!-- debug panel injected below app div -->
+<style>
+  #debug-wrap {
+    max-width: 920px; margin: 24px auto 0; border: 1px solid #30363d;
+    border-radius: 8px; overflow: hidden; background: #0d1117;
+  }
+  #debug-toggle {
+    width: 100%; background: #161b22; border: none; color: #8b949e;
+    font-size: 12px; padding: 8px 16px; cursor: pointer; text-align: left;
+    border-bottom: 1px solid #30363d;
+  }
+  #debug-toggle:hover { background: #21262d; }
+  #debug-panel {
+    max-height: 400px; overflow-y: auto; padding: 8px;
+    font-family: 'Courier New', monospace; font-size: 11px;
+  }
+  .dbg-entry { margin-bottom: 10px; border-bottom: 1px solid #21262d; padding-bottom: 8px; }
+  .dbg-label { color: #58a6ff; margin-bottom: 3px; }
+  .dbg-body { color: #8b949e; white-space: pre-wrap; word-break: break-all; max-height: 200px; overflow-y: auto; }
+</style>
+<div id="debug-wrap">
+  <div id="debug-toggle" style="display:flex;justify-content:space-between;align-items:center" onclick="document.getElementById('debug-panel').classList.toggle('hidden')">
+    <span>Debug log (most recent first)</span>
+    <button onclick="event.stopPropagation();const t=_debugLines.map(d=>d.line+'\n'+d.detail).join('\n---\n');navigator.clipboard.writeText(t).then(()=>alert('Copied '+_debugLines.length+' log entries'))" style="font-size:11px;padding:2px 8px;background:#238636;border:none;color:#fff;border-radius:4px;cursor:pointer">Copy logs</button>
+  </div>
+  <div id="debug-panel"></div>
+</div>
